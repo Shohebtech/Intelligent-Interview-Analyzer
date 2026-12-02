@@ -5,6 +5,7 @@ Enforces the 5-second Identity Mismatch termination policy on backend and databa
 """
 import time
 import os
+import threading
 from config import Config
 from database import db
 from modules.face_detection import get_face_detector
@@ -15,28 +16,31 @@ from modules.lip_movement import get_lip_movement_detector
 class InterviewMonitor:
     def __init__(self):
         self.sessions = {} # session_id -> state dict
+        self._lock = threading.Lock()
 
     def register_session(self, session_id, candidate_id):
         """Initialize in-memory state tracking for an interview session."""
         embeddings = db.get_candidate_embeddings(candidate_id)
-        self.sessions[session_id] = {
-            'session_id': session_id,
-            'candidate_id': candidate_id,
-            'candidate_embeddings': embeddings,
-            'mismatch_start_time': None,
-            'no_face_start_time': None,
-            'multiple_faces_start_time': None,
-            'head_turn_start_time': None,
-            'last_warning_time': 0,
-            'warning_count': 0,
-            'status': 'in_progress',
-            'termination_reason': None,
-            'last_verified_time': time.time(),
-            'lip_detector': get_lip_movement_detector() # instance for MAR history
-        }
+        with self._lock:
+            self.sessions[session_id] = {
+                'session_id': session_id,
+                'candidate_id': candidate_id,
+                'candidate_embeddings': embeddings,
+                'mismatch_start_time': None,
+                'no_face_start_time': None,
+                'multiple_faces_start_time': None,
+                'head_turn_start_time': None,
+                'last_warning_time': 0,
+                'warning_count': 0,
+                'status': 'in_progress',
+                'termination_reason': None,
+                'last_verified_time': time.time(),
+                'lip_detector': get_lip_movement_detector() # instance for MAR history
+            }
 
     def get_session_state(self, session_id):
-        return self.sessions.get(session_id)
+        with self._lock:
+            return self.sessions.get(session_id)
 
     def terminate_session(self, session_id, reason):
         """Terminate interview session on backend and record in database."""
@@ -66,6 +70,10 @@ class InterviewMonitor:
         Process incoming webcam frame for session.
         Returns full monitoring status dict.
         """
+        with self._lock:
+            return self._process_frame_locked(session_id, frame_b64)
+
+    def _process_frame_locked(self, session_id, frame_b64):
         now = time.time()
         
         # Check if session exists in memory

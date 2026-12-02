@@ -626,5 +626,41 @@ class TestIntelligentInterviewAnalyzer(unittest.TestCase):
         # 6. Secure context verification
         self.assertIn('window.isSecureContext === false', html)
 
+    def test_24_render_deployment_configuration(self):
+        """Scenario 16: Verify Render deployment files, Gunicorn config, ProxyFix, and /health endpoint."""
+        # 1. Health check endpoint
+        resp = self.client.get('/health')
+        self.assertEqual(resp.status_code, 200)
+        self.assertEqual(resp.get_json(), {'status': 'ok'})
+
+        # 2. ProxyFix middleware for HTTPS reverse proxy headers
+        from werkzeug.middleware.proxy_fix import ProxyFix
+        self.assertIsInstance(self.app.wsgi_app, ProxyFix)
+
+        # 3. requirements.txt includes gunicorn & headless opencv
+        with open(os.path.join(BASE_DIR, 'requirements.txt'), 'r', encoding='utf-8') as f:
+            reqs = f.read()
+        self.assertIn('gunicorn', reqs)
+        self.assertIn('opencv-python-headless', reqs)
+        self.assertIn('Flask', reqs)
+        self.assertIn('mediapipe', reqs)
+        self.assertIn('bcrypt', reqs)
+
+        # 4. Dockerfile, Procfile, render.yaml exist and target server:app
+        for fname in ('Dockerfile', 'Procfile', 'render.yaml', '.dockerignore'):
+            fpath = os.path.join(BASE_DIR, fname)
+            self.assertTrue(os.path.exists(fpath), f"Missing {fname}")
+
+        with open(os.path.join(BASE_DIR, 'Dockerfile'), 'r', encoding='utf-8') as f:
+            dockerfile = f.read()
+        self.assertIn('gunicorn', dockerfile)
+        self.assertIn('server:app', dockerfile)
+        self.assertIn('libgl1', dockerfile)
+
+        with open(os.path.join(BASE_DIR, 'render.yaml'), 'r', encoding='utf-8') as f:
+            render_yaml = f.read()
+        self.assertIn('healthCheckPath: /health', render_yaml)
+        self.assertIn('SECRET_KEY', render_yaml)
+
 if __name__ == '__main__':
     unittest.main()

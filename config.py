@@ -22,12 +22,16 @@ if os.path.exists(env_file):
         print(f"Notice loading .env: {e}")
 
 class Config:
-    SECRET_KEY = os.environ.get('SECRET_KEY', 'interview-analyzer-super-secret-key-2026')
-    DATABASE = os.path.join(INSTANCE_DIR, 'interview_analyzer.db')
+    SECRET_KEY = os.environ.get('SECRET_KEY') or os.environ.get('FLASK_SECRET_KEY') or 'interview-analyzer-super-secret-key-2026'
+    DATABASE = os.environ.get('DATABASE_PATH') or os.path.join(INSTANCE_DIR, 'interview_analyzer.db')
     
     # Session Security
     SESSION_COOKIE_HTTPONLY = True
     SESSION_COOKIE_SAMESITE = 'Lax'
+    SESSION_COOKIE_SECURE = os.environ.get(
+        'SESSION_COOKIE_SECURE',
+        os.environ.get('RENDER', 'False')
+    ).lower() in ('true', '1', 't')
     PERMANENT_SESSION_LIFETIME = 86400  # 24 hours
     
     # Email / SMTP Configuration (set via environment variables or .env)
@@ -64,6 +68,6 @@ class Config:
     MULTIPLE_FACES_GRACE_PERIOD = 10.0   # Seconds of multiple faces before termination
     
     # Server configuration
-    HOST = '0.0.0.0'
-    PORT = 8000
-    DEBUG = False
+    HOST = os.environ.get('HOST', '0.0.0.0')
+    PORT = int(os.environ.get('PORT', 8000))
+    DEBUG = os.environ.get('FLASK_DEBUG', 'False').lower() in ('true', '1', 't')

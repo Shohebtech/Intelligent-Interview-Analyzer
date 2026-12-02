@@ -42,8 +42,11 @@ def check_password(plain_password: str, hashed_password: str) -> bool:
 
 def init_db():
     """Initialize database tables, schema migrations, and default interview questions."""
-    os.makedirs(os.path.dirname(Config.DATABASE), exist_ok=True)
+    db_dir = os.path.dirname(os.path.abspath(Config.DATABASE))
+    if db_dir:
+        os.makedirs(db_dir, exist_ok=True)
     conn = get_db_connection()
+    conn.execute("PRAGMA journal_mode=WAL")
     cursor = conn.cursor()
 
     # 1. Candidates table

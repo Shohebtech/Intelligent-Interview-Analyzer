@@ -1,0 +1,12 @@
+.git/
+.venv/
+venv/
+ENV/
+__pycache__/
+*.py[cod]
+*$py.class
+instance/*.db
+instance/*.db-*
+instance/matplotlib_cache/
+.env
+.DS_Store

@@ -14,7 +14,8 @@ if BASE_DIR not in sys.path:
 os.environ['MPLCONFIGDIR'] = os.path.join(BASE_DIR, 'instance', 'matplotlib_cache')
 os.makedirs(os.environ['MPLCONFIGDIR'], exist_ok=True)
 
-from flask import Flask, render_template
+from flask import Flask, render_template, jsonify
+from werkzeug.middleware.proxy_fix import ProxyFix
 from config import Config
 from database import db
 from routes.auth import auth_bp
@@ -26,6 +27,9 @@ def create_app():
     """Application factory for Intelligent Interview Analyzer."""
     app = Flask(__name__, instance_relative_config=True)
     app.config.from_object(Config)
+
+    # Respect reverse-proxy headers (Render HTTPS termination)
+    app.wsgi_app = ProxyFix(app.wsgi_app, x_for=1, x_proto=1, x_host=1, x_prefix=1)
 
     # Initialize Database Schema
     db.init_db()
@@ -39,6 +43,10 @@ def create_app():
     @app.route('/')
     def index():
         return render_template('index.html')
+
+    @app.route('/health')
+    def health():
+        return jsonify({'status': 'ok'}), 200
 
     @app.errorhandler(404)
     def not_found(e):

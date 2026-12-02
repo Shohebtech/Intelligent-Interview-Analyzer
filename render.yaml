@@ -1,0 +1,23 @@
+services:
+  - type: web
+    name: intelligent-interview-analyzer
+    runtime: docker
+    plan: free
+    dockerfilePath: ./Dockerfile
+    dockerContext: .
+    healthCheckPath: /health
+    envVars:
+      - key: SECRET_KEY
+        generateValue: true
+      - key: RENDER
+        value: "true"
+      - key: FLASK_DEBUG
+        value: "False"
+    # To enable persistent SQLite storage across restarts/deploys,
+    # switch plan to "starter" (or higher) and uncomment the following lines:
+    #   - key: DATABASE_PATH
+    #     value: /var/data/interview_analyzer.db
+    # disk:
+    #   name: interview-analyzer-data
+    #   mountPath: /var/data
+    #   sizeGB: 1
